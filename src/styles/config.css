@@ -1,0 +1,500 @@
+/* ============================================================
+   Configuration view — ivory & gold tool page
+   ============================================================ */
+
+.cfg-root {
+  --cfg-bg: #fbf6ec;
+  --cfg-surface: #fffdf8;
+  --cfg-border: rgba(43, 33, 24, 0.14);
+  --cfg-border-strong: rgba(43, 33, 24, 0.28);
+  --cfg-text: #2b2118;
+  --cfg-muted: rgba(43, 33, 24, 0.72);
+  --cfg-gold: #8a6a2f;
+  --cfg-accent: #6e5320;
+  --cfg-danger: #a3261f;
+  --cfg-ok: #2f6b3a;
+  min-height: 100vh;
+  padding-bottom: 96px;
+  background: var(--cfg-bg);
+  color: var(--cfg-text);
+  font-family: 'Raleway', 'Segoe UI', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.cfg-root :focus-visible {
+  outline: 2px solid var(--cfg-gold);
+  outline-offset: 2px;
+}
+
+.cfg-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--cfg-border);
+  background: rgba(251, 246, 236, 0.94);
+  backdrop-filter: blur(8px);
+}
+
+.cfg-eyebrow {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--cfg-gold);
+}
+
+.cfg-header h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.7rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.cfg-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+
+.cfg-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cfg-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 18px 16px 20px;
+  border: 1px solid var(--cfg-border);
+  border-radius: 8px;
+  background: var(--cfg-surface);
+  min-width: 0;
+}
+
+.cfg-section legend {
+  padding: 0 8px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.cfg-section-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.cfg-subtitle {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+.cfg-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.cfg-empty,
+.cfg-help {
+  font-size: 0.84rem;
+  color: var(--cfg-muted);
+}
+
+.cfg-notice {
+  padding: 10px 12px;
+  border: 1px solid var(--cfg-border-strong);
+  border-left: 3px solid var(--cfg-gold);
+  border-radius: 4px;
+  background: var(--cfg-surface);
+  font-size: 0.84rem;
+}
+
+.cfg-source {
+  font-size: 0.78rem;
+  color: var(--cfg-muted);
+}
+
+/* ---------- fields ---------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--cfg-border-strong);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--cfg-text);
+  font-size: 0.94rem;
+  line-height: 1.4;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field.has-error input,
+.field.has-error textarea,
+.field.has-error select {
+  border-color: var(--cfg-danger);
+}
+
+.field-error {
+  font-size: 0.8rem;
+  color: var(--cfg-danger);
+}
+
+.field-hint {
+  font-size: 0.78rem;
+  color: var(--cfg-muted);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.toggle-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.toggle-field input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--cfg-gold);
+}
+
+/* ---------- list rows / cards ---------- */
+
+.cfg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cfg-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--cfg-border);
+  border-radius: 6px;
+  background: rgba(251, 246, 236, 0.5);
+}
+
+.cfg-list-row:has(.cfg-swatch) {
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.cfg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--cfg-border);
+  border-radius: 6px;
+  background: rgba(251, 246, 236, 0.5);
+}
+
+.cfg-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cfg-card-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cfg-accent);
+}
+
+.cfg-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cfg-swatch {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--cfg-border-strong);
+  border-radius: 50%;
+}
+
+.cfg-list-row .cfg-btn-ghost,
+.cfg-list-row .field {
+  align-self: end;
+}
+
+.cfg-list-row:has(.cfg-swatch) .field {
+  align-self: center;
+}
+
+.cfg-token-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.cfg-details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--cfg-accent);
+}
+
+.cfg-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 10px 28px;
+  border: 1px solid rgba(163, 38, 31, 0.35);
+  border-radius: 4px;
+  background: rgba(163, 38, 31, 0.05);
+  font-size: 0.82rem;
+  color: var(--cfg-danger);
+}
+
+.cfg-summary {
+  padding: 12px 14px;
+  border: 1px solid rgba(163, 38, 31, 0.4);
+  border-radius: 6px;
+  background: rgba(163, 38, 31, 0.06);
+  font-size: 0.84rem;
+  color: var(--cfg-danger);
+}
+
+.cfg-summary ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.cfg-summary code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  opacity: 0.75;
+}
+
+/* ---------- buttons ---------- */
+
+.cfg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--cfg-gold);
+  border-radius: 4px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+}
+
+.cfg-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.cfg-btn-primary {
+  background: var(--cfg-gold);
+  color: #fffdf8;
+}
+
+.cfg-btn-primary:hover:not(:disabled) {
+  background: var(--cfg-accent);
+  border-color: var(--cfg-accent);
+}
+
+.cfg-btn-outline {
+  background: transparent;
+  color: var(--cfg-accent);
+}
+
+.cfg-btn-outline:hover {
+  background: var(--cfg-gold);
+  color: #fffdf8;
+}
+
+.cfg-btn-ghost {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cfg-danger);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.cfg-btn-ghost:hover {
+  border-color: rgba(163, 38, 31, 0.35);
+  background: rgba(163, 38, 31, 0.06);
+}
+
+.cfg-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--cfg-border-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cfg-text);
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.cfg-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cfg-btn-add {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px dashed var(--cfg-border-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cfg-accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.cfg-btn-add:hover {
+  border-style: solid;
+  background: rgba(138, 106, 47, 0.07);
+}
+
+/* ---------- actions / status ---------- */
+
+.cfg-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--cfg-border);
+  border-radius: 8px;
+  background: rgba(255, 253, 248, 0.96);
+  box-shadow: 0 -6px 20px rgba(43, 33, 24, 0.08);
+  backdrop-filter: blur(6px);
+}
+
+.cfg-dirty {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--cfg-accent);
+}
+
+.cfg-status {
+  flex: 1 1 220px;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.cfg-status.ok {
+  color: var(--cfg-ok);
+}
+
+.cfg-status.error {
+  color: var(--cfg-danger);
+}
+
+.cfg-data-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cfg-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(163, 38, 31, 0.35);
+  border-radius: 6px;
+  background: rgba(163, 38, 31, 0.05);
+  font-size: 0.86rem;
+}
+
+.cfg-loading {
+  padding: 40px 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--cfg-muted);
+}
+
+@media (max-width: 420px) {
+  .cfg-list-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cfg-list-row:has(.cfg-swatch) {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .cfg-list-row .cfg-btn-ghost {
+    justify-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cfg-btn {
+    transition: none;
+  }
+}

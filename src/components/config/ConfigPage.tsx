@@ -1,0 +1,347 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cloneSeed, isSharedStoreConfigured, loadInvitation, resetInvitation, saveInvitation } from '../../lib/repo';
+import { themeWarnings } from '../../lib/theme';
+import { isStructurallyValid, validateInvitation, type ValidationErrors } from '../../lib/validate';
+import type { InvitationConfig, InvitationSource } from '../../types/invitation';
+import { AlbumSection } from './AlbumSection';
+import { DressCodeSection } from './DressCodeSection';
+import { EventSection } from './EventSection';
+import { FamilySection } from './FamilySection';
+import { GallerySection } from './GallerySection';
+import { GiftsSection } from './GiftsSection';
+import { ItinerarySection } from './ItinerarySection';
+import { MusicSection } from './MusicSection';
+import { PassSection } from './PassSection';
+import { RsvpSection } from './RsvpSection';
+import { ThemeSection } from './ThemeSection';
+import { VenuesSection } from './VenuesSection';
+import type { Mutate } from './sectionProps';
+
+const SOURCE_LABELS: Record<InvitationSource, string> = {
+  seed: 'datos de ejemplo',
+  local: 'guardado en este navegador',
+  supabase: 'Supabase (compartido)',
+};
+
+type SaveMessage = { kind: 'ok' | 'error'; text: string };
+
+export function ConfigPage() {
+  const [config, setConfig] = useState<InvitationConfig | null>(null);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [source, setSource] = useState<InvitationSource>('seed');
+  const [notice, setNotice] = useState<string | undefined>(undefined);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<SaveMessage | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [showSummary, setShowSummary] = useState(false);
+  const [shared] = useState(() => isSharedStoreConfigured());
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const load = useCallback(async () => {
+    setLoadState('loading');
+    setImportError(null);
+    try {
+      const res = await loadInvitation();
+      setConfig(res.config);
+      setSource(res.source);
+      setNotice(res.notice);
+      setDirty(false);
+      setShowSummary(false);
+      setSaveMessage(null);
+      setLoadState('ready');
+    } catch {
+      setLoadState('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    document.title = 'Configuración · Invitación';
+  }, []);
+
+  const mutate: Mutate = useCallback((fn) => {
+    setConfig((previous) => {
+      if (!previous) return previous;
+      const draft = structuredClone(previous);
+      fn(draft);
+      return draft;
+    });
+    setDirty(true);
+    setSaveMessage(null);
+  }, []);
+
+  const errors = useMemo<ValidationErrors>(() => (config ? validateInvitation(config) : {}), [config]);
+  const errorEntries = useMemo(() => Object.entries(errors), [errors]);
+  const errorCount = errorEntries.length;
+  const warnings = useMemo(() => (config ? themeWarnings(config.theme.tokens) : []), [config]);
+
+  const handleSave = async () => {
+    if (!config || saving) return;
+    if (errorCount > 0) {
+      setShowSummary(true);
+      setSaveMessage({ kind: 'error', text: 'Revisa los campos marcados antes de guardar.' });
+      return;
+    }
+    setShowSummary(false);
+    setSaving(true);
+    setSaveMessage(null);
+    try {
+      const res = await saveInvitation(config);
+      setSource(res.source);
+      setDirty(false);
+      setSaveMessage({
+        kind: 'ok',
+        text:
+          res.source === 'supabase'
+            ? 'Cambios guardados. La invitación ya los muestra en todos los dispositivos.'
+            : 'Cambios guardados en este navegador (vista previa local).',
+      });
+    } catch (error) {
+      setSaveMessage({
+        kind: 'error',
+        text: `No se pudieron guardar los cambios: ${error instanceof Error ? error.message : 'error desconocido'}`,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReset = async () => {
+    setConfirmReset(false);
+    setSaving(true);
+    setSaveMessage(null);
+    try {
+      const res = await resetInvitation();
+      setConfig(cloneSeed());
+      setSource(res.source);
+      setDirty(false);
+      setShowSummary(false);
+      setNotice(undefined);
+      setImportError(null);
+      setSaveMessage({ kind: 'ok', text: 'Datos de ejemplo restablecidos.' });
+    } catch (error) {
+      setSaveMessage({
+        kind: 'error',
+        text: `No se pudo restablecer: ${error instanceof Error ? error.message : 'error desconocido'}`,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleExport = () => {
+    if (!config) return;
+    const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'invitacion-datos.json';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportFile = async (file: File) => {
+    setImportError(null);
+    try {
+      const text = await file.text();
+      const raw = JSON.parse(text) as unknown;
+      if (!isStructurallyValid(raw)) {
+        setImportError('El archivo no tiene el formato de datos esperado.');
+        return;
+      }
+      setConfig(raw);
+      setDirty(true);
+      setShowSummary(false);
+      setSaveMessage(null);
+    } catch {
+      setImportError('No se pudo leer el archivo JSON.');
+    }
+  };
+
+  if (loadState === 'loading') {
+    return (
+      <div className="cfg-root">
+        <div className="cfg-container">
+          <p className="cfg-loading" role="status" data-testid="config-loading">
+            Cargando datos…
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadState === 'error' || !config) {
+    return (
+      <div className="cfg-root">
+        <div className="cfg-container">
+          <p className="cfg-status error" role="alert">
+            No se pudieron cargar los datos.
+          </p>
+          <button type="button" className="cfg-btn cfg-btn-primary" onClick={() => void load()} data-testid="config-retry">
+            Reintentar
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="cfg-root">
+      <header className="cfg-header">
+        <div>
+          <p className="cfg-eyebrow">Invitación digital</p>
+          <h1>Configuración</h1>
+        </div>
+        <a className="cfg-btn cfg-btn-outline" href="/" data-testid="view-invitation-link">
+          Ver invitación
+        </a>
+      </header>
+
+      <div className="cfg-container">
+        {notice && (
+          <p className="cfg-notice" role="status" data-testid="load-notice">
+            {notice}
+          </p>
+        )}
+        {!shared && (
+          <p className="cfg-notice" data-testid="local-only-notice">
+            Sin Supabase configurado: los cambios se guardan solo en este navegador (vista previa local).
+          </p>
+        )}
+        <p className="cfg-source" data-testid="data-source">
+          Origen de los datos: <strong>{SOURCE_LABELS[source]}</strong>
+        </p>
+
+        <form
+          className="cfg-form"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSave();
+          }}
+        >
+          {showSummary && errorCount > 0 && (
+            <div className="cfg-summary" role="alert" data-testid="errors-summary">
+              <p>
+                Hay {errorCount} campo{errorCount === 1 ? '' : 's'} por corregir antes de guardar:
+              </p>
+              <ul>
+                {errorEntries.slice(0, 6).map(([path, message], index) => (
+                  <li key={index}>
+                    {message} <code>{path}</code>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <EventSection config={config} mutate={mutate} errors={errors} />
+          <ThemeSection config={config} mutate={mutate} errors={errors} warnings={warnings} />
+          <FamilySection config={config} mutate={mutate} errors={errors} />
+          <VenuesSection config={config} mutate={mutate} errors={errors} />
+          <ItinerarySection config={config} mutate={mutate} errors={errors} />
+          <DressCodeSection config={config} mutate={mutate} errors={errors} />
+          <GallerySection config={config} mutate={mutate} errors={errors} />
+          <RsvpSection config={config} mutate={mutate} errors={errors} />
+          <GiftsSection config={config} mutate={mutate} errors={errors} />
+          <AlbumSection config={config} mutate={mutate} errors={errors} />
+          <PassSection config={config} mutate={mutate} errors={errors} />
+          <MusicSection config={config} mutate={mutate} errors={errors} />
+
+          <div className="cfg-actions">
+            <button type="submit" className="cfg-btn cfg-btn-primary" disabled={saving} data-testid="save-button">
+              {saving ? 'Guardando…' : 'Guardar cambios'}
+            </button>
+            {dirty && (
+              <span className="cfg-dirty" data-testid="dirty-indicator">
+                Cambios sin guardar
+              </span>
+            )}
+            {saveMessage && (
+              <p className={`cfg-status ${saveMessage.kind}`} role="status" data-testid="save-status">
+                {saveMessage.text}
+              </p>
+            )}
+          </div>
+        </form>
+
+        <section className="cfg-section" aria-labelledby="cfg-data-heading" data-testid="section-data">
+          <h2 id="cfg-data-heading" className="cfg-section-title">
+            Datos
+          </h2>
+          <p className="cfg-help">
+            Exporta o importa el documento completo en JSON, o vuelve a los datos de ejemplo.
+          </p>
+          <div className="cfg-data-buttons">
+            <button type="button" className="cfg-btn cfg-btn-outline" onClick={handleExport} data-testid="export-button">
+              Exportar JSON
+            </button>
+            <button
+              type="button"
+              className="cfg-btn cfg-btn-outline"
+              onClick={() => fileInputRef.current?.click()}
+              data-testid="import-button"
+            >
+              Importar JSON
+            </button>
+            <button
+              type="button"
+              className="cfg-btn cfg-btn-ghost"
+              onClick={() => setConfirmReset(true)}
+              data-testid="reset-button"
+            >
+              Restablecer datos de ejemplo
+            </button>
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            data-testid="import-input"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void handleImportFile(file);
+              event.target.value = '';
+            }}
+          />
+          {importError && (
+            <p className="cfg-status error" role="alert" data-testid="import-error">
+              {importError}
+            </p>
+          )}
+          {confirmReset && (
+            <div className="cfg-confirm" role="alertdialog" aria-label="Confirmar restablecimiento">
+              <p>¿Restablecer los datos de ejemplo? Se reemplazan los datos guardados.</p>
+              <div className="cfg-data-buttons">
+                <button
+                  type="button"
+                  className="cfg-btn cfg-btn-primary"
+                  onClick={() => void handleReset()}
+                  data-testid="reset-confirm"
+                >
+                  Sí, restablecer
+                </button>
+                <button
+                  type="button"
+                  className="cfg-btn cfg-btn-outline"
+                  onClick={() => setConfirmReset(false)}
+                  data-testid="reset-cancel"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

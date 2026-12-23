@@ -1,0 +1,79 @@
+﻿# openspec/config.yaml — SDD Project Configuration
+# Project: cumple
+
+project:
+  name: cumple
+  description: "Invitación digital elegante, mobile-first (landing page única)"
+  repository: "C:/dev/cumple"
+  platform: win32
+  date_initialized: 2026-12-23
+
+stack:
+  status: decided (sdd-design 2026-12-23) — Vite 8 + React 19 + TypeScript 7, plain CSS with --inv-* tokens, qrcode.react
+  persistence: Supabase (optional shared store) + localStorage fallback + seed data
+  deploy: Vercel (static, SPA rewrite)
+  available_toolchain:
+    node: 26.13.0
+    pnpm: 11.4.0
+    python: 3.14
+    playwright: chromium installed (Chrome for Testing 161.0.8219.4 / playwright 1.66.1)
+
+testing:
+  strict_tdd: false — tests written alongside implementation (vitest unit + playwright e2e)
+  commands:
+    unit: pnpm test
+    e2e: pnpm exec playwright test
+    build: pnpm build
+
+persistence:
+  artifact_store: openspec
+  openspec:
+    - openspec/config.yaml (this file)
+    - openspec/project.md
+    - openspec/changes/invitacion-cumple-v1/proposal.md
+    - openspec/changes/invitacion-cumple-v1/spec.md
+    - openspec/changes/invitacion-cumple-v1/design.md
+    - openspec/changes/invitacion-cumple-v1/tasks.md
+    - openspec/changes/invitacion-cumple-v1/reference/target-reference.html
+    - openspec/specs/
+  engram:
+    - sdd-init/cumple
+    - sdd/invitacion-cumple-v1/spec
+    - sdd/invitacion-cumple-v1/design
+    - sdd/invitacion-cumple-v1/tasks
+
+skills:
+  registry_path: .atl/skill-registry.md
+  registry_cache: .atl/.skill-registry.cache.json
+  skills_count: 27
+  relevant:
+    - frontend-design
+    - impeccable
+    - ui-ux-pro-max
+    - web-design-guidelines
+    - webapp-testing
+    - vercel-react-best-practices
+    - work-unit-commits
+    - branch-pr
+    - chained-pr
+
+sdd:
+  session_preflight:
+    execution_mode: interactive
+    artifact_store: openspec
+    pr_strategy: auto-forecast
+    review_budget_lines: 800
+  delivery:
+    strategy: auto-chain (from auto-forecast)
+    chain_strategy: stacked-to-main (default; no remote configured yet)
+    slices: 3
+  phases:
+    sdd-init: complete (2026-12-23)
+    sdd-explore: pending
+    sdd-propose: complete (2026-12-23)
+    sdd-spec: complete (2026-12-23)
+    sdd-design: complete (2026-12-23)
+    sdd-tasks: complete (2026-12-23)
+    sdd-apply: complete (2026-12-23)
+    sdd-verify: complete (2026-12-23) — pass
+    sdd-archive: complete (2026-12-23)
