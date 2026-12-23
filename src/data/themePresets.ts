@@ -1,0 +1,86 @@
+import type { ThemePreset, ThemeTokens } from '../types/invitation';
+
+export const IVORY_GOLD: ThemeTokens = {
+  primary: '#8A6A2F',
+  accent: '#6E5320',
+  gold: '#8A6A2F',
+  bg: '#FBF6EC',
+  bgWarm: '#F4EAD8',
+  surface: 'rgba(43, 33, 24, 0.035)',
+  surfaceStrong: 'rgba(43, 33, 24, 0.07)',
+  border: 'rgba(43, 33, 24, 0.14)',
+  borderStrong: 'rgba(43, 33, 24, 0.26)',
+  text: '#2B2118',
+  textMuted: 'rgba(43, 33, 24, 0.74)',
+  textSubtle: 'rgba(43, 33, 24, 0.52)',
+  glowPrimary: 'rgba(184, 137, 59, 0.22)',
+  glowAccent: 'rgba(138, 106, 47, 0.16)',
+  fontDisplay: '"Cormorant Garamond", "Times New Roman", serif',
+  fontBody: '"Raleway", "Segoe UI", sans-serif',
+  fontMono: 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace',
+};
+
+export const BURGUNDY_GOLD: ThemeTokens = {
+  primary: '#7B1E3A',
+  accent: '#5C1226',
+  gold: '#C9A961',
+  bg: '#1A0B12',
+  bgWarm: 'rgb(31, 14, 23)',
+  surface: 'rgba(255, 252, 248, 0.035)',
+  surfaceStrong: 'rgba(255, 252, 248, 0.075)',
+  border: 'rgba(255, 252, 248, 0.10)',
+  borderStrong: 'rgba(255, 252, 248, 0.18)',
+  text: '#F5E6C8',
+  textMuted: 'rgba(245, 230, 200, 0.72)',
+  textSubtle: 'rgba(245, 230, 200, 0.45)',
+  glowPrimary: 'rgba(123, 30, 58, 0.35)',
+  glowAccent: 'rgba(92, 18, 38, 0.30)',
+  fontDisplay: '"Cormorant Garamond", "Times New Roman", serif',
+  fontBody: '"Raleway", "Segoe UI", sans-serif',
+  fontMono: 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace',
+};
+
+export const THEME_PRESETS: Record<Exclude<ThemePreset, 'custom'>, { label: string; tokens: ThemeTokens }> = {
+  'ivory-gold': { label: 'Marfil y dorado', tokens: IVORY_GOLD },
+  'burgundy-gold': { label: 'Borgoña y dorado', tokens: BURGUNDY_GOLD },
+};
+
+export const THEME_TOKEN_KEYS: (keyof ThemeTokens)[] = [
+  'bg',
+  'bgWarm',
+  'surface',
+  'surfaceStrong',
+  'border',
+  'borderStrong',
+  'text',
+  'textMuted',
+  'textSubtle',
+  'primary',
+  'accent',
+  'gold',
+  'glowPrimary',
+  'glowAccent',
+  'fontDisplay',
+  'fontBody',
+  'fontMono',
+];
+
+export const THEME_TOKEN_LABELS: Record<keyof ThemeTokens, string> = {
+  bg: 'Fondo',
+  bgWarm: 'Fondo cálido',
+  surface: 'Superficie',
+  surfaceStrong: 'Superficie fuerte',
+  border: 'Borde',
+  borderStrong: 'Borde fuerte',
+  text: 'Texto',
+  textMuted: 'Texto atenuado',
+  textSubtle: 'Texto sutil',
+  primary: 'Primario',
+  accent: 'Acento',
+  gold: 'Dorado',
+  glowPrimary: 'Brillo primario',
+  glowAccent: 'Brillo de acento',
+  fontDisplay: 'Fuente de títulos',
+  fontBody: 'Fuente de texto',
+  fontMono: 'Fuente monoespaciada',
+};

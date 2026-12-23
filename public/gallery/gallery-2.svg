@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Recuerdo 2">
+  <defs>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F6EDDC"/>
+      <stop offset="1" stop-color="#E9D9BC"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#g2)"/>
+  <circle cx="400" cy="420" r="210" fill="none" stroke="#8A6A2F" stroke-width="2.5"/>
+  <circle cx="400" cy="420" r="170" fill="none" stroke="#8A6A2F" stroke-width="1.5" opacity="0.75"/>
+  <circle cx="400" cy="420" r="120" fill="#C9A961" opacity="0.35"/>
+  <circle cx="400" cy="420" r="54" fill="#8A6A2F" opacity="0.8"/>
+  <path d="M170 700 Q400 640 630 700" fill="none" stroke="#6E5320" stroke-width="2.2"/>
+  <path d="M200 740 Q400 688 600 740" fill="none" stroke="#6E5320" stroke-width="1.2" opacity="0.65"/>
+  <text x="400" y="860" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="44" fill="#6E5320">Recuerdo 02</text>
+</svg>

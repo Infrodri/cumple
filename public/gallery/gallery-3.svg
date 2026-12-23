@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Recuerdo 3">
+  <defs>
+    <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF6EC"/>
+      <stop offset="1" stop-color="#EADFC8"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#g3)"/>
+  <path d="M140 800 L400 170 L660 800" fill="none" stroke="#8A6A2F" stroke-width="2.6"/>
+  <path d="M210 800 L400 300 L590 800" fill="none" stroke="#8A6A2F" stroke-width="1.5" opacity="0.7"/>
+  <path d="M280 800 L400 440 L520 800" fill="none" stroke="#8A6A2F" stroke-width="1.2" opacity="0.5"/>
+  <path d="M400 170 L420 230 L480 250 L420 270 L400 330 L380 270 L320 250 L380 230 Z" fill="#C9A961" opacity="0.85"/>
+  <circle cx="250" cy="220" r="5" fill="#8A6A2F" opacity="0.7"/>
+  <circle cx="560" cy="260" r="4" fill="#8A6A2F" opacity="0.7"/>
+  <circle cx="610" cy="180" r="3" fill="#8A6A2F" opacity="0.6"/>
+  <text x="400" y="880" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="44" fill="#6E5320">Recuerdo 03</text>
+</svg>
