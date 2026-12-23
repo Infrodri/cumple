@@ -4,6 +4,22 @@ import type { InvitationConfig } from '../types/invitation';
 export type ValidationErrors = Record<string, string>;
 
 const URL_MESSAGE = 'Debe ser un link válido (http://…, https://… o una ruta que empiece con /).';
+const THEME_PRESET_IDS = [
+  'ivory-gold',
+  'burgundy-gold',
+  'sage-gold',
+  'midnight-gold',
+  'blush-gold',
+  'terracotta-gold',
+  'custom',
+] as const;
+const TEMPLATE_IDS = ['clasica', 'editorial', 'minimal'] as const;
+const TYPOGRAPHY_IDS = ['clasica', 'editorial', 'moderna', 'custom'] as const;
+const PAPER_TEXTURE_IDS = ['ninguna', 'ruido', 'puntos', 'acuarela', 'glitter'] as const;
+const ENVELOPE_IDS = ['con-sobre', 'sin-sobre'] as const;
+const EVENT_TYPE_IDS = ['cumpleanos', 'boda', 'xv', 'bautizo', 'aniversario', 'graduacion', 'otro'] as const;
+
+export const MAX_COVER_PHOTOS = 10;
 
 export function isHexColor(value: string): boolean {
   return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.trim());
@@ -21,6 +37,12 @@ export function isValidUrlLike(value: string): boolean {
   }
 }
 
+export function isValidImageSource(value: string): boolean {
+  const trimmed = value.trim();
+  if (/^data:image\/(png|jpe?g|webp|gif|avif);base64,/i.test(trimmed)) return true;
+  return isValidUrlLike(trimmed);
+}
+
 export function validateInvitation(config: InvitationConfig): ValidationErrors {
   const errors: ValidationErrors = {};
   const event = config.event;
@@ -29,6 +51,17 @@ export function validateInvitation(config: InvitationConfig): ValidationErrors {
   if (!event.honoreeName.trim()) errors['event.honoreeName'] = 'El nombre es obligatorio.';
   if (!event.motive.trim()) errors['event.motive'] = 'El motivo es obligatorio.';
   if (!event.coverMessage.trim()) errors['event.coverMessage'] = 'El mensaje de portada es obligatorio.';
+  if (event.coverPhotos) {
+    if (event.coverPhotos.length > MAX_COVER_PHOTOS) {
+      errors['event.coverPhotos'] = `Puedes subir hasta ${MAX_COVER_PHOTOS} fotos de portada.`;
+    }
+    event.coverPhotos.forEach((photo, index) => {
+      if (!photo.src.trim()) errors[`event.coverPhotos.${index}.src`] = 'La foto es obligatoria.';
+      else if (!isValidImageSource(photo.src)) {
+        errors[`event.coverPhotos.${index}.src`] = 'La foto debe ser una imagen válida.';
+      }
+    });
+  }
 
   const startMs = new Date(event.dateTime).getTime();
   if (!event.dateTime.trim()) {
@@ -61,7 +94,6 @@ export function validateInvitation(config: InvitationConfig): ValidationErrors {
   config.venues.forEach((venue, index) => {
     if (!venue.label.trim()) errors[`venues.${index}.label`] = 'La etiqueta es obligatoria.';
     if (!venue.name.trim()) errors[`venues.${index}.name`] = 'El nombre del lugar es obligatorio.';
-    if (!venue.address.trim()) errors[`venues.${index}.address`] = 'La dirección es obligatoria.';
     if (!venue.mapQuery.trim()) errors[`venues.${index}.mapQuery`] = 'Indica la búsqueda del mapa.';
     if (venue.mapUrl?.trim() && !isValidUrlLike(venue.mapUrl)) errors[`venues.${index}.mapUrl`] = URL_MESSAGE;
   });
@@ -135,6 +167,17 @@ export function isStructurallyValid(raw: unknown): raw is InvitationConfig {
   }
   if (event.endDateTime !== undefined && typeof event.endDateTime !== 'string') return false;
   if (event.closingMessage !== undefined && typeof event.closingMessage !== 'string') return false;
+  if (event.eventType !== undefined) {
+    if (typeof event.eventType !== 'string' || !(EVENT_TYPE_IDS as readonly string[]).includes(event.eventType)) {
+      return false;
+    }
+  }
+  if (event.coverPhotos !== undefined) {
+    if (!Array.isArray(event.coverPhotos) || event.coverPhotos.length > MAX_COVER_PHOTOS) return false;
+    for (const photo of event.coverPhotos) {
+      if (!isRecord(photo) || typeof photo.src !== 'string' || typeof photo.alt !== 'string') return false;
+    }
+  }
   if (event.dedication !== undefined) {
     if (
       !isRecord(event.dedication) ||
@@ -147,9 +190,33 @@ export function isStructurallyValid(raw: unknown): raw is InvitationConfig {
 
   const theme = raw.theme;
   if (!isRecord(theme) || typeof theme.preset !== 'string' || !isRecord(theme.tokens)) return false;
-  if (!['ivory-gold', 'burgundy-gold', 'custom'].includes(theme.preset)) return false;
+  if (!(THEME_PRESET_IDS as readonly string[]).includes(theme.preset)) return false;
   for (const token of THEME_TOKEN_KEYS) {
     if (typeof theme.tokens[token] !== 'string') return false;
+  }
+  if (
+    theme.template !== undefined &&
+    (typeof theme.template !== 'string' || !(TEMPLATE_IDS as readonly string[]).includes(theme.template))
+  ) {
+    return false;
+  }
+  if (
+    theme.typography !== undefined &&
+    (typeof theme.typography !== 'string' || !(TYPOGRAPHY_IDS as readonly string[]).includes(theme.typography))
+  ) {
+    return false;
+  }
+  if (
+    theme.paperTexture !== undefined &&
+    (typeof theme.paperTexture !== 'string' || !(PAPER_TEXTURE_IDS as readonly string[]).includes(theme.paperTexture))
+  ) {
+    return false;
+  }
+  if (
+    theme.envelope !== undefined &&
+    (typeof theme.envelope !== 'string' || !(ENVELOPE_IDS as readonly string[]).includes(theme.envelope))
+  ) {
+    return false;
   }
 
   const family = raw.family;

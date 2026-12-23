@@ -1,20 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { cloneSeed, isSharedStoreConfigured, loadInvitation, resetInvitation, saveInvitation } from '../../lib/repo';
 import { themeWarnings } from '../../lib/theme';
 import { isStructurallyValid, validateInvitation, type ValidationErrors } from '../../lib/validate';
 import type { InvitationConfig, InvitationSource } from '../../types/invitation';
 import { AlbumSection } from './AlbumSection';
+import { CoverPhotoUploader } from './CoverPhotoUploader';
+import { EventNameField, EventDetailsFields, GuestMessageField } from './CoreFields';
 import { DressCodeSection } from './DressCodeSection';
 import { EventSection } from './EventSection';
 import { FamilySection } from './FamilySection';
 import { GallerySection } from './GallerySection';
 import { GiftsSection } from './GiftsSection';
+import { GuidedMode } from './GuidedMode';
 import { ItinerarySection } from './ItinerarySection';
 import { MusicSection } from './MusicSection';
 import { PassSection } from './PassSection';
+import { PhonePreview } from './PhonePreview';
 import { RsvpSection } from './RsvpSection';
 import { ThemeSection } from './ThemeSection';
 import { VenuesSection } from './VenuesSection';
+import { DesignControls } from './DesignControls';
+import { IconChevronDown, IconEye, IconInfo, IconSparkles } from './icons';
 import type { Mutate } from './sectionProps';
 
 const SOURCE_LABELS: Record<InvitationSource, string> = {
@@ -36,8 +43,16 @@ export function ConfigPage() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [showSummary, setShowSummary] = useState(false);
+  const [guided, setGuided] = useState(false);
+  const [guideStep, setGuideStep] = useState(0);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [replayToken, setReplayToken] = useState(0);
   const [shared] = useState(() => isSharedStoreConfigured());
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const openPreviewRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     setLoadState('loading');
@@ -50,6 +65,10 @@ export function ConfigPage() {
       setDirty(false);
       setShowSummary(false);
       setSaveMessage(null);
+      setGuided(false);
+      setGuideStep(0);
+      setAdvancedOpen(false);
+      setSheetOpen(false);
       setLoadState('ready');
     } catch {
       setLoadState('error');
@@ -61,8 +80,36 @@ export function ConfigPage() {
   }, [load]);
 
   useEffect(() => {
-    document.title = 'Configuración · Invitación';
+    document.title = 'Diseña tu invitación · Invitación';
   }, []);
+
+  useEffect(() => {
+    if (isDesktop && sheetOpen) setSheetOpen(false);
+  }, [isDesktop, sheetOpen]);
+
+  useEffect(() => {
+    if (!sheetOpen || isDesktop) return;
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    document.body.style.overflow = 'hidden';
+    const frame = window.requestAnimationFrame(() => {
+      sheetRef.current?.querySelector<HTMLElement>('[data-testid="close-preview"]')?.focus();
+    });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setSheetOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+      const target = previousFocus && previousFocus.isConnected ? previousFocus : openPreviewRef.current;
+      target?.focus();
+    };
+  }, [sheetOpen, isDesktop]);
 
   const mutate: Mutate = useCallback((fn) => {
     setConfig((previous) => {
@@ -84,6 +131,7 @@ export function ConfigPage() {
     if (!config || saving) return;
     if (errorCount > 0) {
       setShowSummary(true);
+      setAdvancedOpen(true);
       setSaveMessage({ kind: 'error', text: 'Revisa los campos marcados antes de guardar.' });
       return;
     }
@@ -123,6 +171,9 @@ export function ConfigPage() {
       setShowSummary(false);
       setNotice(undefined);
       setImportError(null);
+      setGuided(false);
+      setGuideStep(0);
+      setAdvancedOpen(false);
       setSaveMessage({ kind: 'ok', text: 'Datos de ejemplo restablecidos.' });
     } catch (error) {
       setSaveMessage({
@@ -165,9 +216,11 @@ export function ConfigPage() {
     }
   };
 
+  const handleReplay = () => setReplayToken((token) => token + 1);
+
   if (loadState === 'loading') {
     return (
-      <div className="cfg-root">
+      <div className="cfg-root bld-root">
         <div className="cfg-container">
           <p className="cfg-loading" role="status" data-testid="config-loading">
             Cargando datos…
@@ -179,7 +232,7 @@ export function ConfigPage() {
 
   if (loadState === 'error' || !config) {
     return (
-      <div className="cfg-root">
+      <div className="cfg-root bld-root">
         <div className="cfg-container">
           <p className="cfg-status error" role="alert">
             No se pudieron cargar los datos.
@@ -193,155 +246,304 @@ export function ConfigPage() {
   }
 
   return (
-    <div className="cfg-root">
-      <header className="cfg-header">
-        <div>
-          <p className="cfg-eyebrow">Invitación digital</p>
-          <h1>Configuración</h1>
+    <div className="cfg-root bld-root">
+      <header className="bld-topbar">
+        <div className="bld-topbar-inner">
+          <div className="bld-brand">
+            <span className="bld-brand-mark" aria-hidden="true">
+              V
+            </span>
+            <span className="bld-brand-text">
+              <span className="bld-brand-name">Invitación digital</span>
+              <span className="bld-brand-sub">Editor de invitaciones</span>
+            </span>
+          </div>
+          <a className="bld-topbar-link" href="/" data-testid="view-invitation-link">
+            <IconEye />
+            <span>Ver invitación</span>
+          </a>
         </div>
-        <a className="cfg-btn cfg-btn-outline" href="/" data-testid="view-invitation-link">
-          Ver invitación
-        </a>
       </header>
 
-      <div className="cfg-container">
-        {notice && (
-          <p className="cfg-notice" role="status" data-testid="load-notice">
-            {notice}
-          </p>
-        )}
-        {!shared && (
-          <p className="cfg-notice" data-testid="local-only-notice">
-            Sin Supabase configurado: los cambios se guardan solo en este navegador (vista previa local).
-          </p>
-        )}
-        <p className="cfg-source" data-testid="data-source">
-          Origen de los datos: <strong>{SOURCE_LABELS[source]}</strong>
-        </p>
-
-        <form
-          className="cfg-form"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void handleSave();
-          }}
-        >
-          {showSummary && errorCount > 0 && (
-            <div className="cfg-summary" role="alert" data-testid="errors-summary">
-              <p>
-                Hay {errorCount} campo{errorCount === 1 ? '' : 's'} por corregir antes de guardar:
-              </p>
-              <ul>
-                {errorEntries.slice(0, 6).map(([path, message], index) => (
-                  <li key={index}>
-                    {message} <code>{path}</code>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <EventSection config={config} mutate={mutate} errors={errors} />
-          <ThemeSection config={config} mutate={mutate} errors={errors} warnings={warnings} />
-          <FamilySection config={config} mutate={mutate} errors={errors} />
-          <VenuesSection config={config} mutate={mutate} errors={errors} />
-          <ItinerarySection config={config} mutate={mutate} errors={errors} />
-          <DressCodeSection config={config} mutate={mutate} errors={errors} />
-          <GallerySection config={config} mutate={mutate} errors={errors} />
-          <RsvpSection config={config} mutate={mutate} errors={errors} />
-          <GiftsSection config={config} mutate={mutate} errors={errors} />
-          <AlbumSection config={config} mutate={mutate} errors={errors} />
-          <PassSection config={config} mutate={mutate} errors={errors} />
-          <MusicSection config={config} mutate={mutate} errors={errors} />
-
-          <div className="cfg-actions">
-            <button type="submit" className="cfg-btn cfg-btn-primary" disabled={saving} data-testid="save-button">
-              {saving ? 'Guardando…' : 'Guardar cambios'}
-            </button>
-            {dirty && (
-              <span className="cfg-dirty" data-testid="dirty-indicator">
-                Cambios sin guardar
-              </span>
-            )}
-            {saveMessage && (
-              <p className={`cfg-status ${saveMessage.kind}`} role="status" data-testid="save-status">
-                {saveMessage.text}
-              </p>
-            )}
-          </div>
-        </form>
-
-        <section className="cfg-section" aria-labelledby="cfg-data-heading" data-testid="section-data">
-          <h2 id="cfg-data-heading" className="cfg-section-title">
-            Datos
-          </h2>
-          <p className="cfg-help">
-            Exporta o importa el documento completo en JSON, o vuelve a los datos de ejemplo.
-          </p>
-          <div className="cfg-data-buttons">
-            <button type="button" className="cfg-btn cfg-btn-outline" onClick={handleExport} data-testid="export-button">
-              Exportar JSON
-            </button>
-            <button
-              type="button"
-              className="cfg-btn cfg-btn-outline"
-              onClick={() => fileInputRef.current?.click()}
-              data-testid="import-button"
-            >
-              Importar JSON
-            </button>
-            <button
-              type="button"
-              className="cfg-btn cfg-btn-ghost"
-              onClick={() => setConfirmReset(true)}
-              data-testid="reset-button"
-            >
-              Restablecer datos de ejemplo
-            </button>
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            className="sr-only"
-            data-testid="import-input"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void handleImportFile(file);
-              event.target.value = '';
-            }}
-          />
-          {importError && (
-            <p className="cfg-status error" role="alert" data-testid="import-error">
-              {importError}
+      <div className="bld-layout">
+        <main className="bld-main">
+          <div className="bld-hero">
+            <p className="bld-eyebrow">Crea · Personaliza · Comparte</p>
+            <h1 className="bld-title">Diseña tu invitación</h1>
+            <p className="bld-subtitle">
+              Elige el estilo, escribe los detalles y mira cada cambio en la vista previa.
             </p>
-          )}
-          {confirmReset && (
-            <div className="cfg-confirm" role="alertdialog" aria-label="Confirmar restablecimiento">
-              <p>¿Restablecer los datos de ejemplo? Se reemplazan los datos guardados.</p>
-              <div className="cfg-data-buttons">
-                <button
-                  type="button"
-                  className="cfg-btn cfg-btn-primary"
-                  onClick={() => void handleReset()}
-                  data-testid="reset-confirm"
+          </div>
+
+          <div className="bld-notices">
+            {notice && (
+              <p className="cfg-notice" role="status" data-testid="load-notice">
+                {notice}
+              </p>
+            )}
+            {!shared && (
+              <p className="cfg-notice" data-testid="local-only-notice">
+                Sin Supabase configurado: los cambios se guardan solo en este navegador (vista previa local).
+              </p>
+            )}
+            <p className="cfg-source" data-testid="data-source">
+              Origen de los datos: <strong>{SOURCE_LABELS[source]}</strong>
+            </p>
+          </div>
+
+          <form
+            className="bld-form"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleSave();
+            }}
+          >
+            {showSummary && errorCount > 0 && (
+              <div className="cfg-summary" role="alert" data-testid="errors-summary">
+                <p>
+                  Hay {errorCount} campo{errorCount === 1 ? '' : 's'} por corregir antes de guardar:
+                </p>
+                <ul>
+                  {errorEntries.slice(0, 6).map(([path, message], index) => (
+                    <li key={index}>
+                      {message} <code>{path}</code>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {guided ? (
+              <GuidedMode
+                config={config}
+                mutate={mutate}
+                errors={errors}
+                warnings={warnings}
+                step={guideStep}
+                onStepChange={setGuideStep}
+                onExit={() => {
+                  setGuided(false);
+                  setGuideStep(0);
+                }}
+                onFinish={() => {
+                  setGuided(false);
+                  setGuideStep(0);
+                }}
+              />
+            ) : (
+              <>
+                <div className="bld-paper">
+                  <EventNameField config={config} mutate={mutate} errors={errors} />
+                  <DesignControls config={config} mutate={mutate} warnings={warnings} />
+                  <EventDetailsFields config={config} mutate={mutate} errors={errors} />
+                  <CoverPhotoUploader
+                    photos={config.event.coverPhotos ?? []}
+                    errors={errors}
+                    onChange={(photos) =>
+                      mutate((draft) => {
+                        draft.event.coverPhotos = photos;
+                      })
+                    }
+                  />
+                  <GuestMessageField config={config} mutate={mutate} errors={errors} />
+
+                  <div className="bld-info">
+                    <span className="bld-info-icon" aria-hidden="true">
+                      <IconInfo />
+                    </span>
+                    <div className="bld-info-body">
+                      <p className="bld-info-title">¿Quieres agregar más detalles?</p>
+                      <p className="bld-info-text">
+                        Itinerario, familia, lugares, regalos, álbum colaborativo, pase de acceso y música están en
+                        las secciones avanzadas. También puedes recorrer lo esencial con la guía paso a paso.
+                      </p>
+                      <button
+                        type="button"
+                        className="bld-guide-btn"
+                        data-testid="start-guided"
+                        onClick={() => {
+                          setGuided(true);
+                          setGuideStep(0);
+                        }}
+                      >
+                        <IconSparkles />
+                        <span>Guíame paso a paso</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <details
+                  className="bld-advanced"
+                  open={advancedOpen}
+                  onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+                  data-testid="advanced-details"
                 >
-                  Sí, restablecer
-                </button>
-                <button
-                  type="button"
-                  className="cfg-btn cfg-btn-outline"
-                  onClick={() => setConfirmReset(false)}
-                  data-testid="reset-cancel"
-                >
-                  Cancelar
+                  <summary className="bld-advanced-summary" data-testid="advanced-toggle">
+                    <span className="bld-advanced-summary-text">
+                      <span className="bld-advanced-title">Secciones avanzadas</span>
+                      <span className="bld-advanced-desc">
+                        Itinerario, familia, lugares, regalos, álbum, pase y música.
+                      </span>
+                    </span>
+                    <IconChevronDown className="bld-advanced-chevron" />
+                  </summary>
+                  <div className="bld-advanced-body">
+                    <EventSection config={config} mutate={mutate} errors={errors} />
+                    <ThemeSection config={config} mutate={mutate} errors={errors} />
+                    <FamilySection config={config} mutate={mutate} errors={errors} />
+                    <VenuesSection config={config} mutate={mutate} errors={errors} />
+                    <ItinerarySection config={config} mutate={mutate} errors={errors} />
+                    <DressCodeSection config={config} mutate={mutate} errors={errors} />
+                    <GallerySection config={config} mutate={mutate} errors={errors} />
+                    <RsvpSection config={config} mutate={mutate} errors={errors} />
+                    <GiftsSection config={config} mutate={mutate} errors={errors} />
+                    <AlbumSection config={config} mutate={mutate} errors={errors} />
+                    <PassSection config={config} mutate={mutate} errors={errors} />
+                    <MusicSection config={config} mutate={mutate} errors={errors} />
+                  </div>
+                </details>
+              </>
+            )}
+
+            <div className="bld-actions">
+              <div className="bld-actions-status">
+                {dirty && (
+                  <span className="cfg-dirty" data-testid="dirty-indicator">
+                    Cambios sin guardar
+                  </span>
+                )}
+                {saveMessage && (
+                  <p className={`cfg-status ${saveMessage.kind}`} role="status" data-testid="save-status">
+                    {saveMessage.text}
+                  </p>
+                )}
+              </div>
+              <div className="bld-actions-buttons">
+                {!isDesktop && (
+                  <button
+                    ref={openPreviewRef}
+                    type="button"
+                    className="bld-btn bld-btn-outline bld-preview-btn"
+                    data-testid="open-preview"
+                    onClick={() => setSheetOpen(true)}
+                  >
+                    <IconEye />
+                    <span>Vista previa</span>
+                  </button>
+                )}
+                <button type="submit" className="bld-btn bld-btn-primary" disabled={saving} data-testid="save-button">
+                  {saving ? 'Guardando…' : 'Guardar invitación'}
                 </button>
               </div>
             </div>
-          )}
-        </section>
+          </form>
+
+          <section className="cfg-section bld-data" aria-labelledby="cfg-data-heading" data-testid="section-data">
+            <h2 id="cfg-data-heading" className="cfg-section-title">
+              Datos
+            </h2>
+            <p className="cfg-help">
+              Exporta o importa el documento completo en JSON, o vuelve a los datos de ejemplo.
+            </p>
+            <div className="cfg-data-buttons">
+              <button type="button" className="cfg-btn cfg-btn-outline" onClick={handleExport} data-testid="export-button">
+                Exportar JSON
+              </button>
+              <button
+                type="button"
+                className="cfg-btn cfg-btn-outline"
+                onClick={() => fileInputRef.current?.click()}
+                data-testid="import-button"
+              >
+                Importar JSON
+              </button>
+              <button
+                type="button"
+                className="cfg-btn cfg-btn-ghost"
+                onClick={() => setConfirmReset(true)}
+                data-testid="reset-button"
+              >
+                Restablecer datos de ejemplo
+              </button>
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              data-testid="import-input"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void handleImportFile(file);
+                event.target.value = '';
+              }}
+            />
+            {importError && (
+              <p className="cfg-status error" role="alert" data-testid="import-error">
+                {importError}
+              </p>
+            )}
+            {confirmReset && (
+              <div className="cfg-confirm" role="alertdialog" aria-label="Confirmar restablecimiento">
+                <p>¿Restablecer los datos de ejemplo? Se reemplazan los datos guardados.</p>
+                <div className="cfg-data-buttons">
+                  <button
+                    type="button"
+                    className="cfg-btn cfg-btn-primary"
+                    onClick={() => void handleReset()}
+                    data-testid="reset-confirm"
+                  >
+                    Sí, restablecer
+                  </button>
+                  <button
+                    type="button"
+                    className="cfg-btn cfg-btn-outline"
+                    onClick={() => setConfirmReset(false)}
+                    data-testid="reset-cancel"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        </main>
+
+        {isDesktop && (
+          <aside className="bld-aside" aria-label="Vista previa de la invitación">
+            <div className="bld-aside-sticky">
+              <PhonePreview config={config} replayToken={replayToken} onReplay={handleReplay} />
+            </div>
+          </aside>
+        )}
       </div>
+
+      {!isDesktop && sheetOpen && (
+        <div
+          className="bld-sheet-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSheetOpen(false);
+          }}
+        >
+          <div
+            className="bld-sheet"
+            ref={sheetRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Vista previa de la invitación"
+            data-testid="preview-sheet"
+          >
+            <PhonePreview
+              config={config}
+              replayToken={replayToken}
+              onReplay={handleReplay}
+              onClose={() => setSheetOpen(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

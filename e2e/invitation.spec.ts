@@ -20,10 +20,27 @@ const SECTION_ORDER = [
 
 async function openInvitation(page: Page) {
   await page.goto('/');
+  const envelope = page.getByTestId('invitation-envelope');
+  await expect(envelope).toBeVisible();
+  await page.getByTestId('open-envelope').click();
+  await expect(envelope).toHaveCount(0);
   await expect(page.locator('h1.inv-name')).toHaveText('Valentina');
 }
 
 test.describe('invitation view', () => {
+  test('shows the envelope seal first and reveals the invitation after opening', async ({ page }) => {
+    await page.goto('/');
+    const envelope = page.getByTestId('invitation-envelope');
+    await expect(envelope).toBeVisible();
+    await expect(envelope).toContainText('Toca el sello para abrir tu invitación');
+    const seal = page.getByTestId('open-envelope');
+    await expect(seal).toHaveAccessibleName('Abrir invitación de Valentina');
+    await expect(seal).toBeVisible();
+    await seal.click();
+    await expect(envelope).toHaveCount(0);
+    await expect(page.locator('h1.inv-name')).toHaveText('Valentina');
+  });
+
   test('renders cover and every configured section in order', async ({ page }) => {
     await openInvitation(page);
     const coverDate = page.getByTestId('cover-date');

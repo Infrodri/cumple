@@ -1,4 +1,17 @@
-export type ThemePreset = 'ivory-gold' | 'burgundy-gold' | 'custom';
+export type ThemePreset =
+  | 'ivory-gold'
+  | 'burgundy-gold'
+  | 'sage-gold'
+  | 'midnight-gold'
+  | 'blush-gold'
+  | 'terracotta-gold'
+  | 'custom';
+
+export type TemplateId = 'clasica' | 'editorial' | 'minimal';
+export type TypographyId = 'clasica' | 'editorial' | 'moderna' | 'custom';
+export type PaperTextureId = 'ninguna' | 'ruido' | 'puntos' | 'acuarela' | 'glitter';
+export type EnvelopeOption = 'con-sobre' | 'sin-sobre';
+export type EventType = 'cumpleanos' | 'boda' | 'xv' | 'bautizo' | 'aniversario' | 'graduacion' | 'otro';
 
 export type ThemeTokens = {
   primary: string;
@@ -44,13 +57,22 @@ export type InvitationConfig = {
     monogram: string;
     honoreeName: string;
     motive: string;
+    eventType?: EventType;
     dateTime: string;
     endDateTime?: string;
     coverMessage: string;
     closingMessage?: string;
+    coverPhotos?: GalleryItem[];
     dedication?: { kicker: string; label: string };
   };
-  theme: { preset: ThemePreset; tokens: ThemeTokens };
+  theme: {
+    preset: ThemePreset;
+    tokens: ThemeTokens;
+    template?: TemplateId;
+    typography?: TypographyId;
+    paperTexture?: PaperTextureId;
+    envelope?: EnvelopeOption;
+  };
   family: { parents: FamilyEntry[]; padrinos: FamilyEntry[] };
   venues: Venue[];
   itinerary: ItineraryItem[];

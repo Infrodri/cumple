@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { seedInvitation } from '../../src/data/seed';
 import {
+  MAX_COVER_PHOTOS,
   isHexColor,
   isStructurallyValid,
+  isValidImageSource,
   isValidStoredConfig,
   isValidUrlLike,
   validateInvitation,
@@ -34,6 +36,61 @@ describe('isValidUrlLike', () => {
     expect(isValidUrlLike('//evil.example')).toBe(false);
     expect(isValidUrlLike('javascript:alert(1)')).toBe(false);
     expect(isValidUrlLike('photos.google.com')).toBe(false);
+  });
+});
+
+describe('isValidImageSource', () => {
+  it('accepts base64 raster data URLs and regular image URLs', () => {
+    expect(isValidImageSource('data:image/png;base64,AAAA')).toBe(true);
+    expect(isValidImageSource('data:image/jpeg;base64,AAAA')).toBe(true);
+    expect(isValidImageSource('data:image/webp;base64,AAAA')).toBe(true);
+    expect(isValidImageSource('https://cdn.example.com/foto.jpg')).toBe(true);
+    expect(isValidImageSource('/gallery/gallery-1.svg')).toBe(true);
+  });
+
+  it('rejects svg data URLs, empty values and other schemes', () => {
+    expect(isValidImageSource('data:image/svg+xml;base64,AAAA')).toBe(false);
+    expect(isValidImageSource('')).toBe(false);
+    expect(isValidImageSource('javascript:alert(1)')).toBe(false);
+    expect(isValidImageSource('data:text/html;base64,AAAA')).toBe(false);
+  });
+});
+
+describe('cover photos and optional fields', () => {
+  it('accepts up to ten valid cover photos', () => {
+    const config = structuredClone(seedInvitation);
+    config.event.coverPhotos = Array.from({ length: MAX_COVER_PHOTOS }, (_, index) => ({
+      src: `data:image/png;base64,AAAA${index}`,
+      alt: `Foto ${index + 1}`,
+    }));
+    expect(validateInvitation(config)).toEqual({});
+  });
+
+  it('rejects too many cover photos and invalid photo sources', () => {
+    const config = structuredClone(seedInvitation);
+    config.event.coverPhotos = Array.from({ length: MAX_COVER_PHOTOS + 1 }, () => ({
+      src: 'data:image/png;base64,AAAA',
+      alt: 'Foto',
+    }));
+    expect(validateInvitation(config)['event.coverPhotos']).toBe(
+      `Puedes subir hasta ${MAX_COVER_PHOTOS} fotos de portada.`,
+    );
+
+    config.event.coverPhotos = [
+      { src: 'not-a-url', alt: 'Mala' },
+      { src: '  ', alt: 'Vacía' },
+    ];
+    const errors = validateInvitation(config);
+    expect(errors['event.coverPhotos.0.src']).toBe('La foto debe ser una imagen válida.');
+    expect(errors['event.coverPhotos.1.src']).toBe('La foto es obligatoria.');
+  });
+
+  it('treats the venue address as optional', () => {
+    const config = structuredClone(seedInvitation);
+    config.venues[0].address = '';
+    const errors = validateInvitation(config);
+    expect(errors['venues.0.address']).toBeUndefined();
+    expect(errors).toEqual({});
   });
 });
 
@@ -108,5 +165,59 @@ describe('structural guards', () => {
     broken.event.honoreeName = '';
     expect(isStructurallyValid(broken)).toBe(true);
     expect(isValidStoredConfig(broken)).toBe(false);
+  });
+
+  it('accepts the new design fields when valid and rejects unknown values', () => {
+    expect(isStructurallyValid(seedInvitation)).toBe(true);
+
+    const withDesign = structuredClone(seedInvitation);
+    withDesign.theme.template = 'editorial';
+    withDesign.theme.typography = 'moderna';
+    withDesign.theme.paperTexture = 'glitter';
+    withDesign.theme.envelope = 'sin-sobre';
+    withDesign.event.eventType = 'boda';
+    expect(isStructurallyValid(withDesign)).toBe(true);
+
+    const badTemplate = structuredClone(seedInvitation);
+    // @ts-expect-error invalid on purpose
+    badTemplate.theme.template = 'neon';
+    expect(isStructurallyValid(badTemplate)).toBe(false);
+
+    const badTypography = structuredClone(seedInvitation);
+    // @ts-expect-error invalid on purpose
+    badTypography.theme.typography = 'comic';
+    expect(isStructurallyValid(badTypography)).toBe(false);
+
+    const badPaper = structuredClone(seedInvitation);
+    // @ts-expect-error invalid on purpose
+    badPaper.theme.paperTexture = 'marmol';
+    expect(isStructurallyValid(badPaper)).toBe(false);
+
+    const badEnvelope = structuredClone(seedInvitation);
+    // @ts-expect-error invalid on purpose
+    badEnvelope.theme.envelope = 'doble';
+    expect(isStructurallyValid(badEnvelope)).toBe(false);
+
+    const badEventType = structuredClone(seedInvitation);
+    // @ts-expect-error invalid on purpose
+    badEventType.event.eventType = 'fiesta';
+    expect(isStructurallyValid(badEventType)).toBe(false);
+  });
+
+  it('rejects malformed cover photo lists', () => {
+    const badPhoto = structuredClone(seedInvitation) as unknown as {
+      event: { coverPhotos: unknown };
+    };
+    badPhoto.event.coverPhotos = [{ src: 'x', alt: 1 }];
+    expect(isStructurallyValid(badPhoto)).toBe(false);
+
+    const tooMany = structuredClone(seedInvitation) as unknown as {
+      event: { coverPhotos: unknown };
+    };
+    tooMany.event.coverPhotos = Array.from({ length: MAX_COVER_PHOTOS + 1 }, () => ({
+      src: 'data:image/png;base64,AAAA',
+      alt: 'Foto',
+    }));
+    expect(isStructurallyValid(tooMany)).toBe(false);
   });
 });

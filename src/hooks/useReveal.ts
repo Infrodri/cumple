@@ -5,8 +5,9 @@ import { useEffect } from 'react';
  * Falls back to showing everything when IntersectionObserver is unavailable or
  * the user prefers reduced motion.
  */
-export function useReveal(deps: unknown[] = []): void {
+export function useReveal(deps: unknown[] = [], enabled = true): void {
   useEffect(() => {
+    if (!enabled) return;
     const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
     if (nodes.length === 0) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -30,5 +31,5 @@ export function useReveal(deps: unknown[] = []): void {
     });
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [...deps, enabled]);
 }

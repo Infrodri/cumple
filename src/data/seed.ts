@@ -7,13 +7,22 @@ export const seedInvitation: InvitationConfig = {
     monogram: 'V',
     honoreeName: 'Valentina',
     motive: 'Mis 30 años',
+    eventType: 'cumpleanos',
     dateTime: '2027-04-17T19:00:00',
     endDateTime: '2027-04-17T23:30:00',
     coverMessage: 'Quiero celebrar esta noche tan especial junto a ti.',
     closingMessage: 'Una noche de baile, recuerdos y la mejor compañía. Te espero para celebrar mis 30 años.',
+    coverPhotos: [],
     dedication: { kicker: 'Para ti', label: 'Invitado especial' },
   },
-  theme: { preset: 'ivory-gold', tokens: { ...IVORY_GOLD } },
+  theme: {
+    preset: 'ivory-gold',
+    tokens: { ...IVORY_GOLD },
+    template: 'clasica',
+    typography: 'clasica',
+    paperTexture: 'ninguna',
+    envelope: 'con-sobre',
+  },
   family: {
     parents: [
       { role: 'Padre', name: 'Eduardo Rivera' },

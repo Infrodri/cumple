@@ -1,6 +1,15 @@
 import type { CSSProperties } from 'react';
-import { THEME_PRESETS } from '../data/themePresets';
-import type { ThemePreset, ThemeTokens } from '../types/invitation';
+import { THEME_PRESETS, TYPOGRAPHY_PRESETS } from '../data/themePresets';
+import type {
+  EnvelopeOption,
+  PaperTextureId,
+  TemplateId,
+  ThemePreset,
+  ThemeTokens,
+  TypographyId,
+} from '../types/invitation';
+
+export type CustomColorKey = 'bg' | 'primary' | 'accent' | 'text' | 'gold';
 
 const VAR_MAP: Record<keyof ThemeTokens, string> = {
   primary: '--inv-primary',
@@ -110,4 +119,116 @@ export function themeWarnings(tokens: ThemeTokens): string[] {
     }
   }
   return warnings;
+}
+
+const TEMPLATE_IDS: TemplateId[] = ['clasica', 'editorial', 'minimal'];
+const PAPER_TEXTURE_IDS: PaperTextureId[] = ['ninguna', 'ruido', 'puntos', 'acuarela', 'glitter'];
+
+export function resolveTemplate(theme: { template?: TemplateId }): TemplateId {
+  return theme.template && TEMPLATE_IDS.includes(theme.template) ? theme.template : 'clasica';
+}
+
+export function resolveTypography(theme: { typography?: TypographyId }): TypographyId {
+  if (
+    theme.typography &&
+    theme.typography !== 'custom' &&
+    Object.prototype.hasOwnProperty.call(TYPOGRAPHY_PRESETS, theme.typography)
+  ) {
+    return theme.typography;
+  }
+  return theme.typography === 'custom' ? 'custom' : 'clasica';
+}
+
+export function resolvePaperTexture(theme: { paperTexture?: PaperTextureId }): PaperTextureId {
+  return theme.paperTexture && PAPER_TEXTURE_IDS.includes(theme.paperTexture) ? theme.paperTexture : 'ninguna';
+}
+
+export function resolveEnvelope(theme: { envelope?: EnvelopeOption }): EnvelopeOption {
+  return theme.envelope === 'con-sobre' ? 'con-sobre' : 'sin-sobre';
+}
+
+/** Changes only the palette colors and keeps the selected typography. */
+export function applyPalettePreset(current: ThemeTokens, preset: Exclude<ThemePreset, 'custom'>): ThemeTokens {
+  const next = { ...THEME_PRESETS[preset].tokens };
+  return {
+    ...next,
+    fontDisplay: current.fontDisplay,
+    fontBody: current.fontBody,
+    fontMono: current.fontMono,
+  };
+}
+
+export function applyTypographyPreset(
+  current: ThemeTokens,
+  typography: Exclude<TypographyId, 'custom'>,
+): ThemeTokens {
+  const preset = TYPOGRAPHY_PRESETS[typography];
+  return {
+    ...current,
+    fontDisplay: preset.fontDisplay,
+    fontBody: preset.fontBody,
+  };
+}
+
+function toRgb(value: string): { r: number; g: number; b: number } | null {
+  const trimmed = value.trim();
+  const hexMatch = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(trimmed);
+  if (!hexMatch) return null;
+  const raw = hexMatch[1].length === 3 ? hexMatch[1].split('').map((c) => c + c).join('') : hexMatch[1];
+  return {
+    r: parseInt(raw.slice(0, 2), 16),
+    g: parseInt(raw.slice(2, 4), 16),
+    b: parseInt(raw.slice(4, 6), 16),
+  };
+}
+
+function toHex({ r, g, b }: { r: number; g: number; b: number }): string {
+  const channel = (value: number) =>
+    Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, '0');
+  return `#${channel(r)}${channel(g)}${channel(b)}`.toUpperCase();
+}
+
+function rgbaFromHex(hex: string, alpha: number): string {
+  const rgb = toRgb(hex);
+  if (!rgb) return `rgba(0, 0, 0, ${alpha})`;
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+}
+
+function mixHex(from: string, to: string, weight: number): string {
+  const a = toRgb(from);
+  const b = toRgb(to);
+  if (!a || !b) return from;
+  const mix = (x: number, y: number) => x * (1 - weight) + y * weight;
+  return toHex({ r: mix(a.r, b.r), g: mix(a.g, b.g), b: mix(a.b, b.b) });
+}
+
+/** A value safe for a native `<input type="color">`, falling back when a token is rgba or malformed. */
+export function toSafeHex(value: string, fallback: string): string {
+  const rgb = toRgb(value);
+  return rgb ? toHex(rgb) : fallback.toUpperCase();
+}
+
+/**
+ * Applies one of the five host-facing custom colors and re-derives the
+ * dependent surface, border, muted-text, warm-background and glow tokens.
+ */
+export function applyCustomColor(tokens: ThemeTokens, key: CustomColorKey, value: string): ThemeTokens {
+  const fallback = toSafeHex(tokens[key], '#000000');
+  const hex = toSafeHex(value, fallback);
+  const next: ThemeTokens = { ...tokens, [key]: hex };
+  const bg = toSafeHex(next.bg, '#FBF6EC');
+  const text = toSafeHex(next.text, '#2B2118');
+  const primary = toSafeHex(next.primary, '#8A6A2F');
+  const accent = toSafeHex(next.accent, '#6E5320');
+
+  next.bgWarm = mixHex(bg, text, 0.06);
+  next.surface = rgbaFromHex(text, 0.04);
+  next.surfaceStrong = rgbaFromHex(text, 0.075);
+  next.border = rgbaFromHex(text, 0.14);
+  next.borderStrong = rgbaFromHex(text, 0.26);
+  next.textMuted = rgbaFromHex(text, 0.74);
+  next.textSubtle = rgbaFromHex(text, 0.52);
+  next.glowPrimary = rgbaFromHex(primary, 0.22);
+  next.glowAccent = rgbaFromHex(accent, 0.16);
+  return next;
 }

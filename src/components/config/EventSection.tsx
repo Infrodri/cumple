@@ -31,31 +31,6 @@ export function EventSection({ config, mutate, errors }: SectionProps) {
           testId="event-monogram"
         />
         <TextField
-          label="Nombre de la festejada/o"
-          value={event.honoreeName}
-          onChange={(value) => mutate((draft) => { draft.event.honoreeName = value; })}
-          error={errors['event.honoreeName']}
-          testId="event-name"
-        />
-      </div>
-      <TextField
-        label="Motivo"
-        value={event.motive}
-        onChange={(value) => mutate((draft) => { draft.event.motive = value; })}
-        error={errors['event.motive']}
-        placeholder="Mis 30 años"
-        testId="event-motive"
-      />
-      <div className="field-row">
-        <TextField
-          label="Fecha y hora de inicio"
-          type="datetime-local"
-          value={toInputDateTime(event.dateTime)}
-          onChange={(value) => mutate((draft) => { draft.event.dateTime = fromInputDateTime(value); })}
-          error={errors['event.dateTime']}
-          testId="event-datetime"
-        />
-        <TextField
           label="Fecha y hora de fin (opcional)"
           type="datetime-local"
           value={toInputDateTime(event.endDateTime ?? '')}
@@ -69,13 +44,6 @@ export function EventSection({ config, mutate, errors }: SectionProps) {
           testId="event-end-datetime"
         />
       </div>
-      <TextAreaField
-        label="Mensaje de portada"
-        value={event.coverMessage}
-        onChange={(value) => mutate((draft) => { draft.event.coverMessage = value; })}
-        error={errors['event.coverMessage']}
-        testId="event-cover-message"
-      />
       <TextAreaField
         label="Palabras de cierre (opcional)"
         value={event.closingMessage ?? ''}

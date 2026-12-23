@@ -5,6 +5,14 @@ async function openConfig(page: Page) {
   await expect(page.getByTestId('save-button')).toBeVisible();
 }
 
+async function openAdvanced(page: Page) {
+  const toggle = page.getByTestId('advanced-toggle');
+  await toggle.scrollIntoViewIfNeeded();
+  await toggle.click();
+  await expect(page.getByTestId('advanced-details')).toHaveAttribute('open', '');
+  await expect(page.getByTestId('section-album')).toBeVisible();
+}
+
 test.describe('configuration view', () => {
   test('loads the seed data with local-only notice', async ({ page }) => {
     await openConfig(page);
@@ -34,6 +42,7 @@ test.describe('configuration view', () => {
 
   test('adds and removes family entries and hides the section when empty', async ({ page }) => {
     await openConfig(page);
+    await openAdvanced(page);
     await page.getByTestId('add-padrino').click();
     await page.getByTestId('padrino-1-name').fill('Familia Pérez');
     await page.getByTestId('add-parent').click();
@@ -51,6 +60,7 @@ test.describe('configuration view', () => {
     await expect(family).toContainText('Lucía Gómez');
 
     await openConfig(page);
+    await openAdvanced(page);
     await page.getByTestId('remove-padrino-0').click();
     await page.getByTestId('remove-padrino-0').click();
     await page.getByTestId('remove-parent-0').click();
@@ -68,6 +78,7 @@ test.describe('configuration view', () => {
 
   test('blocks save on an invalid album URL with inline and summary errors', async ({ page }) => {
     await openConfig(page);
+    await openAdvanced(page);
     const albumUrl = page.getByTestId('album-url');
     await albumUrl.fill('esto no es un link');
 
