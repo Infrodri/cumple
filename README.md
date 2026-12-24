@@ -142,6 +142,8 @@ The seed ships with placeholder content under `public/` and `/config` defaults:
 
 ## Tests
 
+`pnpm test:e2e` levanta Vite en modo local forzado (`CUMPLE_E2E_LOCAL=1`): aunque tengas `.env` con `DATABASE_URL`, los e2e no tocan Postgres y prueban el fallback `localStorage`/seed.
+
 - Unit (`tests/unit/`): date/countdown formatting, Google Calendar URL, validation and structural guards, theme token mapping + WCAG contrast warnings, palette/typography/custom color helpers, cover photos/optional address/image source, persistence (API fetch mock, local/seed fallback, shared Postgres source, server errors), `/api/invitation` handler (200/400/405/413/500/503, string/stream bodies), error-focus mapping, theme token editor, QR code, gallery, gifts accordion.
 - E2E (`e2e/`): invitation sections, countdown tick, maps, calendar link, gallery keyboard/buttons, bank accordion, QRs and pass code, music toggle, reduced motion, no horizontal overflow at 360/390/430; configuration save → invitation reflection, add/remove family entries, invalid URL blocking with inline + summary errors (and clickable summary focus), JSON export/import round-trip, invalid imports, reset confirmation; builder: desktop two-column with live preview, design pickers updating preview with check badges, empty state with missing items, envelope replay, guided 3-step flow, venue address toggle + mapQuery sync, cover photo upload/list/remove, error summary opens advanced accordion, "Sin sobre" removes envelope on public view, mobile preview sheet with Escape/backdrop/focus handling.
 

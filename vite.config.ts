@@ -40,10 +40,17 @@ function invitationApiPlugin(): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  // Carga DATABASE_URL / DIRECT_URL desde .env para el middleware local.
-  const env = loadEnv(mode, process.cwd(), '');
-  for (const key of ['DATABASE_URL', 'DIRECT_URL'] as const) {
-    if (!process.env[key] && env[key]) process.env[key] = env[key];
+  // Los e2e fuerzan modo local (sin base compartida) para ser deterministas
+  // aunque exista `.env` o el shell tenga DATABASE_URL exportado.
+  if (process.env.CUMPLE_E2E_LOCAL === '1') {
+    delete process.env.DATABASE_URL;
+    delete process.env.DIRECT_URL;
+  } else {
+    // Carga DATABASE_URL / DIRECT_URL desde .env para el middleware local.
+    const env = loadEnv(mode, process.cwd(), '');
+    for (const key of ['DATABASE_URL', 'DIRECT_URL'] as const) {
+      if (!process.env[key] && env[key]) process.env[key] = env[key];
+    }
   }
 
   return {

@@ -17,5 +17,7 @@ export default defineConfig({
     url: 'http://localhost:4173',
     reuseExistingServer: true,
     timeout: 120_000,
+    // Los e2e siempre corren en modo local (localStorage/seed), sin Postgres.
+    env: { CUMPLE_E2E_LOCAL: '1' },
   },
 });
