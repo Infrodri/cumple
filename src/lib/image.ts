@@ -9,7 +9,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 
 /**
  * Resizes and compresses a cover photo in the browser so up to ten images
- * remain practical for localStorage and Supabase.
+ * remain practical for localStorage, the Postgres `data` column and the 4 MB API budget.
  */
 export async function fileToCoverDataUrl(
   file: File,

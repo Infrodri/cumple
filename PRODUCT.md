@@ -30,7 +30,7 @@ web
 - Primary builder usage happens on desktop, where the form sits on the left and a sticky, scrollable phone preview sits on the right.
 - Mobile hosts can edit and open the preview in a full-screen sheet; guests only use the public `/` page.
 - Events are personal and mostly in Spanish-speaking contexts; all UI copy is Spanish. Technical artifacts and code stay in English.
-- Persistence: optional Supabase row `public.invitations` (`id = 'default'`) when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are configured; otherwise `localStorage` key `cumple.invitation.v1` with seed fallback.
+- Persistence: PostgreSQL 15 via Prisma 5 exposed at `/api/invitation` (GET/PUT single row `id = 'default'` in `"Invitation"`, RLS enabled) when `DATABASE_URL` is configured; otherwise `localStorage` key `cumple.invitation.v1` with seed fallback.
 - Deployment target is Vercel with SPA rewrite for `/config`.
 
 ## Capabilities and Constraints
@@ -40,7 +40,7 @@ web
 - Builder capabilities: event name, event type, invitation title, date/time, place name with optional full address, up to 10 compressed cover photos, guest message, templates, color palettes, five custom colors (background, primary, accent, text, details), typography pairings, paper textures, envelope on/off, advanced token editing, guided mode, and an advanced accordion containing all detailed section editors.
 - Data tools: save, JSON export, JSON import with structural guard and reset confirmation. Validation blocks save with inline errors and a summary.
 - Constraints: no authentication on `/config` in v1; `/config` is never linked from `/`; RSVP is informative only; no per-guest personalized names or passes yet; image generation is not available in the workspace, so visuals must be authored in CSS/SVG and existing local assets.
-- Technical stack is settled by the repo: Vite 8, React 19, TypeScript 7, pnpm, plain CSS, `qrcode.react`, `@supabase/supabase-js`, Vitest and Playwright.
+- Technical stack is settled by the repo: Vite 8, React 19, TypeScript 7, pnpm, plain CSS, `qrcode.react`, Prisma 5.22 + PostgreSQL 15 (`/api/invitation`), Vitest and Playwright.
 
 ## Brand Commitments
 
@@ -53,7 +53,7 @@ web
 
 - Existing app in `C:\dev\cumple` with seed data, placeholder gallery SVGs, a generated chime loop at `public/audio/music.wav`, and verified v1 tests.
 - Reference builder screenshots supplied in the conversation: split desktop layout with live phone preview, visual design pickers, envelope options, event fields, cover-photo uploader, message, info note, guided-mode button and primary CTA.
-- Missing and not to be fabricated: real host names/dates/venues, real photos, real music, real Supabase keys, real Vercel credentials, real guest list/personalization data.
+- Missing and not to be fabricated: real host names/dates/venues, real photos, real music, real Postgres/Supabase credentials, real Vercel credentials, real guest list/personalization data.
 
 ## Product Principles
 

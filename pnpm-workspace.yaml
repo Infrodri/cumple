@@ -1,0 +1,5 @@
+# pnpm 11: allow Prisma's install scripts (engine download + client generation).
+allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true

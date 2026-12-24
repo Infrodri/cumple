@@ -149,7 +149,7 @@ Single `InvitationConfig` drives both views:
 - `accessPass`: title, subtitle, code, qrValue
 - `music`: audioUrl, title, autoplayOnContinue
 
-Persistence: Supabase when `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` set; otherwise localStorage key `cumple.invitation.v1`; seed fallback.
+Persistence: PostgreSQL 15 via Prisma 5 (`/api/invitation`, single `Invitation` row `default`) when `DATABASE_URL` is set; otherwise localStorage key `cumple.invitation.v1`; seed fallback.
 
 ## Validation
 

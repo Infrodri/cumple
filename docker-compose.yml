@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: cumple-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cumple_local_db
+    ports:
+      - "55433:5432"
+    volumes:
+      - cumple_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cumple_local_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  cumple_pgdata:

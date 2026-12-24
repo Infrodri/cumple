@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { cloneSeed, isSharedStoreConfigured, loadInvitation, resetInvitation, saveInvitation } from '../../lib/repo';
+import { cloneSeed, loadInvitation, resetInvitation, saveInvitation } from '../../lib/repo';
+import { resolveErrorTarget } from '../../lib/errorFocus';
 import { themeWarnings } from '../../lib/theme';
 import { isStructurallyValid, validateInvitation, type ValidationErrors } from '../../lib/validate';
 import type { InvitationConfig, InvitationSource } from '../../types/invitation';
@@ -27,8 +28,21 @@ import type { Mutate } from './sectionProps';
 const SOURCE_LABELS: Record<InvitationSource, string> = {
   seed: 'datos de ejemplo',
   local: 'guardado en este navegador',
-  supabase: 'Supabase (compartido)',
+  postgres: 'PostgreSQL (compartido)',
 };
+
+function focusElement(testId: string): void {
+  const element = document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+  if (!element) return;
+  element.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  element.focus({ preventScroll: true });
+  if (
+    element instanceof HTMLTextAreaElement ||
+    (element instanceof HTMLInputElement && ['text', 'url', 'search', 'tel', 'password'].includes(element.type))
+  ) {
+    element.select();
+  }
+}
 
 type SaveMessage = { kind: 'ok' | 'error'; text: string };
 
@@ -48,7 +62,7 @@ export function ConfigPage() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [replayToken, setReplayToken] = useState(0);
-  const [shared] = useState(() => isSharedStoreConfigured());
+  const [shared, setShared] = useState(false);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const openPreviewRef = useRef<HTMLButtonElement>(null);
@@ -61,6 +75,7 @@ export function ConfigPage() {
       const res = await loadInvitation();
       setConfig(res.config);
       setSource(res.source);
+      setShared(res.shared);
       setNotice(res.notice);
       setDirty(false);
       setShowSummary(false);
@@ -82,6 +97,16 @@ export function ConfigPage() {
   useEffect(() => {
     document.title = 'Diseña tu invitación · Invitación';
   }, []);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
 
   useEffect(() => {
     if (isDesktop && sheetOpen) setSheetOpen(false);
@@ -127,6 +152,25 @@ export function ConfigPage() {
   const errorCount = errorEntries.length;
   const warnings = useMemo(() => (config ? themeWarnings(config.theme.tokens) : []), [config]);
 
+  const focusError = useCallback((path: string) => {
+    const target = resolveErrorTarget(path);
+    if (!target) return;
+    setGuided(false);
+    setGuideStep(0);
+    if (target.section === 'advanced') setAdvancedOpen(true);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (target.expandAddress) {
+          const toggle = document.querySelector<HTMLButtonElement>('[data-testid="place-address-toggle"]');
+          if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
+          window.requestAnimationFrame(() => focusElement(target.testId));
+          return;
+        }
+        focusElement(target.testId);
+      });
+    });
+  }, []);
+
   const handleSave = async () => {
     if (!config || saving) return;
     if (errorCount > 0) {
@@ -139,13 +183,14 @@ export function ConfigPage() {
     setSaving(true);
     setSaveMessage(null);
     try {
-      const res = await saveInvitation(config);
+      const res = await saveInvitation(config, { shared });
       setSource(res.source);
+      setShared(res.source === 'postgres');
       setDirty(false);
       setSaveMessage({
         kind: 'ok',
         text:
-          res.source === 'supabase'
+          res.source === 'postgres'
             ? 'Cambios guardados. La invitación ya los muestra en todos los dispositivos.'
             : 'Cambios guardados en este navegador (vista previa local).',
       });
@@ -164,9 +209,10 @@ export function ConfigPage() {
     setSaving(true);
     setSaveMessage(null);
     try {
-      const res = await resetInvitation();
+      const res = await resetInvitation({ shared });
       setConfig(cloneSeed());
       setSource(res.source);
+      setShared(res.source === 'postgres');
       setDirty(false);
       setShowSummary(false);
       setNotice(undefined);
@@ -283,7 +329,8 @@ export function ConfigPage() {
             )}
             {!shared && (
               <p className="cfg-notice" data-testid="local-only-notice">
-                Sin Supabase configurado: los cambios se guardan solo en este navegador (vista previa local).
+                Sin base de datos compartida configurada: los cambios se guardan solo en este navegador (vista previa
+                local).
               </p>
             )}
             <p className="cfg-source" data-testid="data-source">
@@ -305,11 +352,27 @@ export function ConfigPage() {
                   Hay {errorCount} campo{errorCount === 1 ? '' : 's'} por corregir antes de guardar:
                 </p>
                 <ul>
-                  {errorEntries.slice(0, 6).map(([path, message], index) => (
-                    <li key={index}>
-                      {message} <code>{path}</code>
-                    </li>
-                  ))}
+                  {errorEntries.map(([path, message], index) => {
+                    const target = resolveErrorTarget(path);
+                    return (
+                      <li key={index}>
+                        {target ? (
+                          <button
+                            type="button"
+                            className="cfg-summary-link"
+                            data-testid={`error-link-${path}`}
+                            onClick={() => focusError(path)}
+                          >
+                            <span>{message}</span> <code>{path}</code>
+                          </button>
+                        ) : (
+                          <span>
+                            {message} <code>{path}</code>
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             )}

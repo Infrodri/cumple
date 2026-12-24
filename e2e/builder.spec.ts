@@ -238,6 +238,51 @@ test.describe('invitation builder', () => {
     expect(await page.evaluate(() => window.localStorage.getItem('cumple.invitation.v1'))).toBeNull();
   });
 
+  test('focuses the offending field from a clicked error summary entry', async ({ page }) => {
+    await openDesktopConfig(page);
+    await page.getByTestId('advanced-toggle').scrollIntoViewIfNeeded();
+    await page.getByTestId('advanced-toggle').click();
+    const albumUrl = page.getByTestId('album-url');
+    await albumUrl.scrollIntoViewIfNeeded();
+    await albumUrl.fill('no-es-un-link');
+
+    await page.getByTestId('save-button').click();
+    const summary = page.getByTestId('errors-summary');
+    await expect(summary).toContainText('album.url');
+
+    await page.getByTestId('advanced-toggle').scrollIntoViewIfNeeded();
+    await page.getByTestId('advanced-toggle').click();
+    await expect(page.getByTestId('advanced-details')).not.toHaveAttribute('open', '');
+
+    await page.getByTestId('error-link-album.url').click();
+    await expect(page.getByTestId('advanced-details')).toHaveAttribute('open', '');
+    await expect(albumUrl).toBeFocused();
+    await expect(albumUrl).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('restores the active palette with the theme reset button', async ({ page }) => {
+    await openDesktopConfig(page);
+    const burgundy = page.getByTestId('palette-burgundy-gold');
+    await burgundy.scrollIntoViewIfNeeded();
+    await burgundy.click();
+    await expect(burgundy).toHaveAttribute('aria-checked', 'true');
+
+    await page.getByTestId('advanced-toggle').scrollIntoViewIfNeeded();
+    await page.getByTestId('advanced-toggle').click();
+    const primary = page.getByTestId('theme-token-primary');
+    await primary.scrollIntoViewIfNeeded();
+    await expect(primary).toHaveValue('#7B1E3A');
+
+    await primary.fill('#123456');
+    const swatch = page.getByTestId('theme-token-item-primary').locator('.cfg-token-swatch');
+    await expect(swatch).toHaveCSS('background-color', 'rgb(18, 52, 86)');
+
+    await page.getByTestId('theme-tokens-reset').click();
+    await expect(primary).toHaveValue('#7B1E3A');
+    await expect(burgundy).toHaveAttribute('aria-checked', 'true');
+    await expect(swatch).toHaveCSS('background-color', 'rgb(123, 30, 58)');
+  });
+
   test('saving "Sin sobre" opens the public invitation without the envelope', async ({ page }) => {
     await openDesktopConfig(page);
     const sinSobre = page.getByTestId('envelope-sin-sobre');

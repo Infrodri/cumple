@@ -88,4 +88,4 @@ export type InvitationConfig = {
   music?: { audioUrl: string; title?: string; autoplayOnContinue: boolean };
 };
 
-export type InvitationSource = 'seed' | 'local' | 'supabase';
+export type InvitationSource = 'seed' | 'local' | 'postgres';

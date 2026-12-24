@@ -10,8 +10,8 @@ project:
 
 stack:
   status: decided (sdd-design 2026-12-23) — Vite 8 + React 19 + TypeScript 7, plain CSS with --inv-* tokens, qrcode.react
-  persistence: Supabase (optional shared store) + localStorage fallback + seed data
-  deploy: Vercel (static, SPA rewrite)
+  persistence: PostgreSQL 15 + Prisma 5 (/api/invitation, optional shared store) + localStorage fallback + seed data
+  deploy: Vercel (static + Node function /api/invitation, SPA rewrite excluding /api)
   available_toolchain:
     node: 26.13.0
     pnpm: 11.4.0

@@ -272,3 +272,42 @@ export const THEME_TOKEN_LABELS: Record<keyof ThemeTokens, string> = {
   fontBody: 'Fuente de texto',
   fontMono: 'Fuente monoespaciada',
 };
+
+export const THEME_COLOR_TOKEN_KEYS: Array<keyof ThemeTokens> = [
+  'bg',
+  'bgWarm',
+  'surface',
+  'surfaceStrong',
+  'border',
+  'borderStrong',
+  'text',
+  'textMuted',
+  'textSubtle',
+  'primary',
+  'accent',
+  'gold',
+  'glowPrimary',
+  'glowAccent',
+];
+
+export const THEME_FONT_TOKEN_KEYS: Array<keyof ThemeTokens> = ['fontDisplay', 'fontBody', 'fontMono'];
+
+export const THEME_TOKEN_HINTS: Record<keyof ThemeTokens, string> = {
+  bg: 'Color base de la invitación.',
+  bgWarm: 'Fondo de secciones y tarjetas.',
+  surface: 'Relleno suave de tarjetas.',
+  surfaceStrong: 'Relleno de botones y chips.',
+  border: 'Líneas y separadores.',
+  borderStrong: 'Bordes de campos y tarjetas.',
+  text: 'Color principal de lectura.',
+  textMuted: 'Texto secundario.',
+  textSubtle: 'Texto de apoyo y marcas.',
+  primary: 'Botones y acentos fuertes.',
+  accent: 'Acento secundario.',
+  gold: 'Detalles dorados y bordes finos.',
+  glowPrimary: 'Resplandor del color primario.',
+  glowAccent: 'Resplandor del color de acento.',
+  fontDisplay: 'Títulos, fechas y nombres.',
+  fontBody: 'Párrafos, etiquetas y botones.',
+  fontMono: 'Códigos y datos cortos.',
+};

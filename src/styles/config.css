@@ -1519,8 +1519,89 @@ html:has(.bld-root) {
 
 .cfg-token-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.cfg-token-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 10px;
+}
+
+.cfg-token-head .cfg-help {
+  flex: 1 1 220px;
+}
+
+.cfg-token-reset {
+  flex: none;
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 0.72rem;
+}
+
+.cfg-token {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--cfg-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.cfg-token-swatch-frame {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-top: 20px;
+  border: 1px solid var(--cfg-border-strong);
+  border-radius: 10px;
+  background-color: #fffefb;
+  background-image:
+    linear-gradient(45deg, rgba(43, 33, 24, 0.08) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(43, 33, 24, 0.08) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(43, 33, 24, 0.08) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(43, 33, 24, 0.08) 75%);
+  background-size: 10px 10px;
+  background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+  overflow: hidden;
+}
+
+.cfg-token-swatch {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cfg-token-sample {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-height: 40px;
+  margin-top: 20px;
+  padding: 2px;
+  border: 1px solid var(--cfg-border);
+  border-radius: 10px;
+  background: #fffefb;
+  color: var(--cfg-text);
+  font-size: 1rem;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.cfg-token--font .cfg-token-sample {
+  font-size: 0.82rem;
+}
+
+.cfg-token .field-hint {
+  font-size: 0.72rem;
 }
 
 /* ---------- buttons ---------- */
@@ -1923,6 +2004,32 @@ html:has(.bld-root) {
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.74rem;
   opacity: 0.78;
+}
+
+.cfg-summary-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(163, 38, 31, 0.35);
+  text-underline-offset: 3px;
+}
+
+.cfg-summary-link:hover,
+.cfg-summary-link:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+.cfg-summary-link:focus-visible {
+  outline: 2px solid var(--cfg-danger);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 /* ---------- sticky actions ---------- */

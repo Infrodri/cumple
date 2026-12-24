@@ -14,9 +14,9 @@ The invitation has no link to `/config`; share only `/`.
 - Vite 8 + React 19 + TypeScript 7 (pnpm)
 - Plain CSS with `--inv-*` (invitation) and `--cfg-*` (builder) theme tokens (no CSS framework)
 - `qrcode.react` for SVG QR codes (generated in the browser, no external QR API)
-- `@supabase/supabase-js` (optional shared persistence)
+- Prisma 5.22 + PostgreSQL 15+ (`/api/invitation`: Vercel Node function in production, Vite dev middleware locally)
 - Vitest + Testing Library (unit), Playwright (e2e, Chromium, 390×844 mobile / 1440×1000 desktop)
-- Vercel static deploy with SPA rewrite
+- Vercel deploy: static SPA + `/api/invitation` serverless function
 
 ## Getting started
 
@@ -25,14 +25,32 @@ pnpm install
 pnpm dev          # http://localhost:5173 (invitation) and /config
 ```
 
+Without a database the app still works: `/config` loads the seed and saves to `localStorage`.
+
+### Local PostgreSQL (optional, shared persistence)
+
+1. Copy `.env.example` to `.env` (defaults point to `localhost:55433`).
+2. Start PostgreSQL 15 (`docker-compose.yml`) and apply migrations:
+
+   ```bash
+   pnpm db:up            # docker compose up -d
+   pnpm prisma:deploy    # prisma migrate deploy (uses DATABASE_URL / DIRECT_URL)
+   ```
+
+3. Restart `pnpm dev`. `GET /api/invitation` returns `{ "configured": true }` and `/config` shows the shared PostgreSQL source.
+
 Other scripts:
 
 ```bash
-pnpm build        # tsc --noEmit && vite build
-pnpm preview      # serve dist/
-pnpm test         # Vitest unit suite (55 tests)
+pnpm build          # tsc --noEmit && vite build
+pnpm preview        # serve dist/
+pnpm test           # Vitest unit suite
 pnpm exec playwright install chromium
-pnpm test:e2e     # Playwright e2e; starts vite on port 4173
+pnpm test:e2e       # Playwright e2e; starts vite on port 4173
+pnpm prisma:generate
+pnpm prisma:migrate # prisma migrate dev (create new migrations)
+pnpm prisma:studio
+pnpm db:down
 ```
 
 ## Invitation sections
@@ -63,24 +81,31 @@ When `theme.envelope = 'con-sobre'` (default), the invitation opens with a wax-s
 
 ## Data and persistence
 
-- **Default (no env vars)**: `/config` loads the seed and saves to `localStorage` under `cumple.invitation.v1`. This is a local preview only: other devices keep seeing the seed.
-- **Shared store (Supabase)**: when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set, `/` and `/config` read/write the single row `id = 'default'` in `public.invitations`. Invalid stored data or network errors fall back to the seed and show a notice in `/config`.
-- **Seed fallback**: if nothing is stored, or stored data fails validation, the placeholder data is shown.
+- **Document**: one `InvitationConfig` (event, theme tokens, family, venues, itinerary, dress code, gallery, RSVP, gifts, album, access pass, music and cover photos) drives both `/` and `/config`.
+- **Default (no `DATABASE_URL`)**: `/config` loads the seed and saves to `localStorage` under `cumple.invitation.v1`. `/api/invitation` reports `{ configured: false }` and writes fall back to the browser; the seed fallback always works.
+- **Shared store (PostgreSQL + Prisma)**: `api/invitation.ts` exposes `GET`/`PUT /api/invitation` backed by `server/invitations.ts` (Prisma 5.22, single row `id = 'default'` in `"Invitation"`). `data` (`jsonb`) stores the full document; `honoreeName`, `motive`, `eventType` and `eventDateTime` are queryable metadata columns. `PUT` validates the document and enforces a 4 MB limit; responses are `Cache-Control: no-store` and errors are generic (details only logged server-side). If the stored document is invalid, `GET` returns `config: null` with `warning: 'invalid_stored_config'` and the client falls back to the seed.
+- **Client behavior** (`src/lib/repo.ts`): loads the shared document when configured; a valid shared document is shown as “PostgreSQL (compartido)”. If the shared API fails and no shared data was ever loaded, `/config` keeps local data or the seed and shows a notice; a network failure while saving shared data throws a clear error instead of silently saving only locally. When the API is not configured, saves go to `localStorage` as before.
+- **Schema and migrations**: `prisma/schema.prisma`, `prisma/migrations/20261223000000_init` and `prisma/migrations/20261223000100_invitation_rls`. The RLS migration enables row level security on `"Invitation"` with no public policies, so Supabase `anon`/`authenticated` roles cannot read or write the table directly; Prisma connects as the table owner/service role.
+- **Fallbacks**: invalid stored data (local or shared) or an unreachable API falls back to the seed with a notice.
 
-### Enabling Supabase (optional)
+### Local PostgreSQL
 
-1. Create a Supabase project.
-2. Open the SQL Editor and run [`supabase/schema.sql`](supabase/schema.sql). It creates `public.invitations` with RLS: public read, and insert/update limited to `id = 'default'`.
-3. Copy `.env.example` to `.env` and fill:
+```bash
+cp .env.example .env   # DATABASE_URL + DIRECT_URL → localhost:55433/cumple_local_db
+pnpm db:up             # postgres:15-alpine on port 55433 (docker-compose.yml)
+pnpm prisma:deploy     # applies migrations (including RLS)
+```
 
-   ```env
-   VITE_SUPABASE_URL=https://<project-ref>.supabase.co
-   VITE_SUPABASE_ANON_KEY=<anon public key>
-   ```
+Restart `pnpm dev` afterwards; `/api/invitation` is served by the Vite dev middleware using the same handler as Vercel.
 
-4. Restart `pnpm dev`. `/config` will show "Supabase (compartido)" as the data source.
+### Managed Postgres / Supabase
 
-> v1 security note: `/config` has no authentication and writes use the anon key restricted to the single `default` row. Anyone with the `/config` URL can edit the invitation. Treat `/config` as an unlisted admin page and move to authenticated writes before a multi-user stage.
+1. Create a PostgreSQL 15+ database (Supabase project or any managed provider).
+2. Set `DATABASE_URL` (pooled connection, e.g. Supabase pooler port 6543 with `?pgbouncer=true&connection_limit=1`) and `DIRECT_URL` (direct connection, port 5432) in `.env` and in Vercel.
+3. Apply migrations against the direct connection: `pnpm prisma:deploy`.
+4. `/config` will show “PostgreSQL (compartido)” as the data source after the first save.
+
+> v1 security note: `/config` has no authentication and `PUT /api/invitation` accepts writes from anyone who finds the endpoint. Treat both as an unlisted admin surface and add authentication (or a write token) before exposing the invitation to a wider audience or adding multi-user editing.
 
 ## Deploying to Vercel
 
@@ -90,8 +115,11 @@ When `theme.envelope = 'con-sobre'` (default), the invitation opens with a wax-s
    - Build command: `pnpm build`
    - Output directory: `dist`
    - Install command: `pnpm install`
-3. If you enabled Supabase, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in **Project → Settings → Environment Variables** for Production (and Preview if desired), then redeploy.
-4. `vercel.json` rewrites all paths to `/index.html` so `/config` works on refresh.
+3. Add PostgreSQL env vars in **Project → Settings → Environment Variables** for Production (and Preview if desired):
+   - `DATABASE_URL`: pooled Postgres connection string (runtime queries).
+   - `DIRECT_URL`: direct Postgres connection string (migrations).
+   `postinstall` runs `prisma generate`; run `pnpm prisma:deploy` against the production database once before the first save.
+4. `vercel.json` rewrites every path except `/api/*` to `/index.html`, so `/config` works on refresh while `/api/invitation` reaches the Node function.
 
 Share the production root URL (`https://<your-domain>/`) with guests, e.g. a plain WhatsApp message:
 
@@ -114,12 +142,12 @@ The seed ships with placeholder content under `public/` and `/config` defaults:
 
 ## Tests
 
-- Unit (`tests/unit/`): date/countdown formatting, Google Calendar URL, validation and structural guards, theme token mapping + WCAG contrast warnings, palette/typography/custom color helpers, cover photos/optional address/image source, persistence (seed/local/Supabase mock/fallback), QR code, gallery, gifts accordion.
-- E2E (`e2e/`): invitation sections, countdown tick, maps, calendar link, gallery keyboard/buttons, bank accordion, QRs and pass code, music toggle, reduced motion, no horizontal overflow at 360/390/430; configuration save → invitation reflection, add/remove family entries, invalid URL blocking with inline + summary errors, JSON export/import round-trip, invalid imports, reset confirmation; builder: desktop two-column with live preview, design pickers updating preview with check badges, empty state with missing items, envelope replay, guided 3-step flow, venue address toggle + mapQuery sync, cover photo upload/list/remove, error summary opens advanced accordion, "Sin sobre" removes envelope on public view, mobile preview sheet with Escape/backdrop/focus handling.
+- Unit (`tests/unit/`): date/countdown formatting, Google Calendar URL, validation and structural guards, theme token mapping + WCAG contrast warnings, palette/typography/custom color helpers, cover photos/optional address/image source, persistence (API fetch mock, local/seed fallback, shared Postgres source, server errors), `/api/invitation` handler (200/400/405/413/500/503, string/stream bodies), error-focus mapping, theme token editor, QR code, gallery, gifts accordion.
+- E2E (`e2e/`): invitation sections, countdown tick, maps, calendar link, gallery keyboard/buttons, bank accordion, QRs and pass code, music toggle, reduced motion, no horizontal overflow at 360/390/430; configuration save → invitation reflection, add/remove family entries, invalid URL blocking with inline + summary errors (and clickable summary focus), JSON export/import round-trip, invalid imports, reset confirmation; builder: desktop two-column with live preview, design pickers updating preview with check badges, empty state with missing items, envelope replay, guided 3-step flow, venue address toggle + mapQuery sync, cover photo upload/list/remove, error summary opens advanced accordion, "Sin sobre" removes envelope on public view, mobile preview sheet with Escape/backdrop/focus handling.
 
 ## Known limitations (v1)
 
-- No authentication on `/config` (see security note above).
+- No authentication on `/config` or on writes to `/api/invitation` (see security note above).
 - RSVP is informative only: no form, no attendance capture.
 - Single event and single shared access pass; multi-event/per-guest passes are out of scope.
 - Google Fonts load from the network; system serif/sans fallbacks apply offline.
